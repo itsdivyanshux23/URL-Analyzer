@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves this project from /URL-Analyzer/, not the domain root.
+    base: '/URL-Analyzer/',
     plugins: [
       react(),
       tailwindcss(),
