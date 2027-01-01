@@ -1,0 +1,6 @@
+{
+  "name": "LinkLens",
+  "description": "An interactive Phishing URL Awareness Detector that dissects suspicious links, explains risk signals, supports batch scanning, and trains users to spot deceptive URLs entirely in the browser.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
