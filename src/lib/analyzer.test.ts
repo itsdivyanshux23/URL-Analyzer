@@ -135,6 +135,14 @@ test('neutralizes CSV formula injection and parses batch lines cleanly', () => {
   assert.ok(csv.includes('github.com'));
 });
 
+test('assigns Medium Risk label and computes category score breakdown', () => {
+  const shortened = analyzeUrl('https://bit.ly/3x9ClaimPrize');
+  assert.equal(shortened.verdict, 'suspicious');
+  assert.equal(shortened.verdictLabel, 'Medium Risk');
+  assert.ok(shortened.categoryScores.length > 0);
+  assert.ok(shortened.categoryScores.some((c) => c.category === 'Obfuscation' && c.points > 0));
+});
+
 test('practice scenarios align with live analyzer verdicts', () => {
   for (const scenario of PRACTICE_SCENARIOS) {
     const res = analyzeUrl(scenario.url);

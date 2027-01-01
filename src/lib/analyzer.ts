@@ -11,9 +11,11 @@ import type {
   AnalysisResult,
   AnatomySegment,
   BrandMatch,
+  CategoryScoreBreakdown,
   ParsedUrlDetails,
   RiskSignal,
   RiskVerdict,
+  SignalCategory,
 } from './types';
 import { defangUrl, parseUrlSafely } from './urlParser';
 
@@ -485,6 +487,18 @@ function buildChecklist(verdict: RiskVerdict, signals: RiskSignal[], brandMatch:
   return tips.slice(0, 5);
 }
 
+function computeCategoryScores(signals: RiskSignal[]): CategoryScoreBreakdown[] {
+  const map = new Map<SignalCategory, { points: number; count: number }>();
+  for (const s of signals) {
+    if (s.weight === 0) continue;
+    const prev = map.get(s.category) ?? { points: 0, count: 0 };
+    map.set(s.category, { points: prev.points + s.weight, count: prev.count + 1 });
+  }
+  return Array.from(map.entries())
+    .map(([category, data]) => ({ category, points: data.points, count: data.count }))
+    .sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
+}
+
 export function analyzeUrl(rawInput: string): AnalysisResult {
   const parsed = parseUrlSafely(rawInput);
   const signals: RiskSignal[] = [];
@@ -501,6 +515,7 @@ export function analyzeUrl(rawInput: string): AnalysisResult {
       verdictLabel: 'Invalid Input',
       summary: parsed.parseError,
       signals: [],
+      categoryScores: [],
       anatomy: [],
       brandMatch: null,
       entropy: 0,
@@ -534,6 +549,7 @@ export function analyzeUrl(rawInput: string): AnalysisResult {
       verdictLabel: 'High Risk',
       summary: `Critical scheme warning: "${parsed.scheme}:" links can run code or hide arbitrary content directly inside your browser.`,
       signals,
+      categoryScores: computeCategoryScores(signals),
       anatomy,
       brandMatch: null,
       entropy: 0,
@@ -996,7 +1012,7 @@ export function analyzeUrl(rawInput: string): AnalysisResult {
     verdictLabel = 'High Risk';
   } else if (riskScore >= 25) {
     verdict = 'suspicious';
-    verdictLabel = 'Suspicious';
+    verdictLabel = 'Medium Risk';
   }
 
   const highCount = signals.filter((s) => s.severity === 'high').length;
@@ -1006,7 +1022,7 @@ export function analyzeUrl(rawInput: string): AnalysisResult {
   if (verdict === 'high') {
     summary = `Strong phishing indicators detected (${highCount} high-risk, ${medCount} medium-risk signals). True host is "${parsed.registrableDomain}".`;
   } else if (verdict === 'suspicious') {
-    summary = `Caution advised: found ${medCount + highCount} noteworthy warning sign(s) pointing to "${parsed.registrableDomain}". Verify independently before clicking.`;
+    summary = `Moderate risk detected: found ${medCount + highCount} noteworthy warning sign(s) pointing to "${parsed.registrableDomain}". Verify independently before clicking.`;
   } else if (brandMatch?.matchType === 'exact_official') {
     summary = `Matches the official ${brandMatch.brandName} domain (${brandMatch.officialDomain}) with no critical structural threats found.`;
   } else {
@@ -1040,6 +1056,7 @@ export function analyzeUrl(rawInput: string): AnalysisResult {
     verdictLabel,
     summary,
     signals: sortedSignals,
+    categoryScores: computeCategoryScores(sortedSignals),
     anatomy,
     brandMatch,
     entropy,

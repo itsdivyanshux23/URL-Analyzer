@@ -37,7 +37,7 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
     const valid = scanned.filter((r) => !r.parsed.parseError);
     if (valid.length > 0) {
       onSaveBatchToHistory(valid);
-      setNotice(`Scanned ${scanned.length} link${scanned.length === 1 ? '' : 's'} and saved valid entries to History.`);
+      setNotice(`Scanned ${scanned.length} link${scanned.length === 1 ? '' : 's'} and saved valid entries to Scan History.`);
     } else {
       setNotice('');
     }
@@ -63,9 +63,7 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
       setRawText(content);
       runScanFromText(content);
     };
-    reader.onerror = () => {
-      setError('Could not read the selected file.');
-    };
+    reader.onerror = () => setError('Could not read the selected file.');
     reader.readAsText(file);
     e.target.value = '';
   };
@@ -74,15 +72,10 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
     return results.reduce(
       (acc, r) => {
         acc.total += 1;
-        if (r.parsed.parseError) {
-          acc.invalid += 1;
-        } else if (r.verdict === 'high') {
-          acc.high += 1;
-        } else if (r.verdict === 'suspicious') {
-          acc.suspicious += 1;
-        } else {
-          acc.low += 1;
-        }
+        if (r.parsed.parseError) acc.invalid += 1;
+        else if (r.verdict === 'high') acc.high += 1;
+        else if (r.verdict === 'suspicious') acc.suspicious += 1;
+        else acc.low += 1;
         return acc;
       },
       { total: 0, high: 0, suspicious: 0, low: 0, invalid: 0 }
@@ -113,8 +106,7 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
   }, [results, filter, searchQuery, sortBy]);
 
   const handleExportCsv = () => {
-    const csv = resultsToCsv(visibleResults);
-    triggerFileDownload(csv, 'linklens-batch-report.csv', 'text/csv;charset=utf-8;');
+    triggerFileDownload(resultsToCsv(visibleResults), 'linklens-batch-report.csv', 'text/csv;charset=utf-8;');
   };
 
   const handleExportJson = () => {
@@ -122,7 +114,7 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
       url: r.rawInput,
       defangedUrl: r.defangedUrl,
       registrableDomain: r.parsed.registrableDomain,
-      verdict: r.verdictLabel,
+      classification: r.verdictLabel,
       riskScore: r.riskScore,
       signals: r.signals.map((s) => ({ title: s.title, severity: s.severity, weight: s.weight })),
       analyzedAt: r.analyzedAt,
@@ -131,28 +123,27 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="max-w-2xl">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-slate-100 sm:text-3xl">
           Batch URL Scan
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
           Paste up to 200 links (one per line) or import a plain-text or CSV file to triage an entire
-          list locally. Exports automatically guard against spreadsheet formula injection.
+          list locally. Exports guard against spreadsheet formula injection.
         </p>
       </div>
 
-      {/* Input panel */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5 space-y-4">
+      <section className="rounded-lg border border-slate-800 bg-[#0F1624] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="batch-urls-input" className="text-sm font-medium text-slate-900">
+          <label htmlFor="batch-urls-input" className="text-sm font-medium text-slate-200">
             URL list
           </label>
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={handleLoadSample}
-              className="text-xs font-medium text-blue-700 hover:text-blue-800 underline underline-offset-4 cursor-pointer whitespace-nowrap"
+              className="text-xs font-medium text-blue-400 hover:text-blue-300 underline underline-offset-4 cursor-pointer whitespace-nowrap"
             >
               Load sample batch (8 URLs)
             </button>
@@ -167,7 +158,7 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-700 cursor-pointer whitespace-nowrap"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               Import .txt / .csv
@@ -182,11 +173,11 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
           value={rawText}
           onChange={(e) => setRawText(e.target.value)}
           placeholder={'https://example.com/login\nhttps://paypal.com.account-verify.top/signin\nhxxps://www[.]paypa1[.]com/update'}
-          className="w-full rounded-md border border-slate-300 bg-slate-50/50 p-3 font-mono text-xs sm:text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:border-blue-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-700/20"
+          className="w-full rounded-md border border-slate-700 bg-[#090D16] p-3 font-mono text-xs sm:text-sm text-slate-100 placeholder:font-sans placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
         />
 
         {error && (
-          <p role="alert" className="text-sm font-medium text-red-700">
+          <p role="alert" className="text-sm font-medium text-red-400">
             {error}
           </p>
         )}
@@ -195,68 +186,69 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
           <button
             type="button"
             onClick={() => runScanFromText(rawText)}
-            className="rounded-md bg-blue-700 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-800 whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            className="rounded-md bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-500 whitespace-nowrap cursor-pointer"
           >
             Scan All Links
           </button>
-          {notice && <p className="text-xs text-slate-600">{notice}</p>}
+          {notice && <p className="text-xs text-slate-400">{notice}</p>}
         </div>
       </section>
 
-      {/* Results area */}
       {results.length === 0 ? (
-        <div className="border-t border-slate-200 py-12 text-center">
-          <p className="text-sm text-slate-600">
-            No batch scan results yet. Paste a list of URLs above or try the sample batch to see a
-            prioritized triage table.
+        <div className="rounded-lg border border-slate-800 bg-[#0F1624] px-6 py-12 text-center space-y-3">
+          <p className="text-sm text-slate-400">
+            No batch scan results yet. Paste a list of URLs above or load the sample batch to inspect
+            a prioritized triage table.
           </p>
           <button
             type="button"
             onClick={handleLoadSample}
-            className="mt-4 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 cursor-pointer"
+            className="rounded-md border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
           >
             Load Sample Batch
           </button>
         </div>
       ) : (
         <section className="space-y-5">
-          {/* Flat 4-column summary strip */}
-          <dl className="grid grid-cols-2 divide-y divide-slate-200 border border-slate-200 rounded-lg bg-white sm:grid-cols-4 sm:divide-y-0 sm:divide-x">
+          <dl className="grid grid-cols-2 divide-y divide-slate-800 rounded-lg border border-slate-800 bg-[#0F1624] sm:grid-cols-4 sm:divide-y-0 sm:divide-x">
             <div className="p-4">
-              <dt className="text-xs text-slate-500">Total scanned</dt>
-              <dd className="mt-1 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+              <dt className="text-xs text-slate-400">Total scanned</dt>
+              <dd className="mt-1 font-mono text-2xl font-semibold text-slate-100 tabular-nums">
                 {summary.total}
               </dd>
             </div>
             <div className="p-4">
-              <dt className="text-xs text-red-700">High risk</dt>
-              <dd className="mt-1 font-mono text-2xl font-semibold text-red-700 tabular-nums">
+              <dt className="text-xs text-red-400">High risk</dt>
+              <dd className="mt-1 font-mono text-2xl font-semibold text-red-400 tabular-nums">
                 {summary.high}
               </dd>
             </div>
             <div className="p-4">
-              <dt className="text-xs text-amber-700">Suspicious</dt>
-              <dd className="mt-1 font-mono text-2xl font-semibold text-amber-700 tabular-nums">
+              <dt className="text-xs text-amber-400">Medium risk</dt>
+              <dd className="mt-1 font-mono text-2xl font-semibold text-amber-400 tabular-nums">
                 {summary.suspicious}
               </dd>
             </div>
             <div className="p-4">
-              <dt className="text-xs text-emerald-700">Low risk</dt>
-              <dd className="mt-1 font-mono text-2xl font-semibold text-emerald-700 tabular-nums">
+              <dt className="text-xs text-emerald-400">Low risk</dt>
+              <dd className="mt-1 font-mono text-2xl font-semibold text-emerald-400 tabular-nums">
                 {summary.low}
               </dd>
             </div>
           </dl>
 
-          {/* Controls row */}
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Filter batch results">
+              <div
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#0F1624] p-1"
+                role="tablist"
+                aria-label="Filter batch results"
+              >
                 {(
                   [
                     { id: 'all', label: 'All' },
                     { id: 'high', label: 'High Risk' },
-                    { id: 'suspicious', label: 'Suspicious' },
+                    { id: 'suspicious', label: 'Medium Risk' },
                     { id: 'low', label: 'Low Risk' },
                   ] as const
                 ).map((item) => (
@@ -268,8 +260,8 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
                     onClick={() => setFilter(item.id)}
                     className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       filter === item.id
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-slate-800 text-slate-100'
+                        : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {item.label}
@@ -278,14 +270,14 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
               </div>
 
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter by domain or signal"
-                  aria-label="Filter batch results by domain or signal"
-                  className="h-9 w-56 rounded-md border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none"
+                  placeholder="Filter by domain or check"
+                  aria-label="Filter batch results by domain or check"
+                  className="h-9 w-56 rounded-md border border-slate-700 bg-[#0F1624] pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -298,7 +290,7 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
                 id="batch-sort"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortField)}
-                className="h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-blue-700 focus:outline-none cursor-pointer"
+                className="h-9 rounded-md border border-slate-700 bg-[#0F1624] px-2.5 text-xs text-slate-200 focus:border-blue-500 focus:outline-none cursor-pointer"
               >
                 <option value="score_desc">Highest risk first</option>
                 <option value="score_asc">Lowest risk first</option>
@@ -308,7 +300,7 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
                 type="button"
                 onClick={handleExportCsv}
                 disabled={visibleResults.length === 0}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800/80 px-3 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 Export CSV
@@ -317,27 +309,26 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
                 type="button"
                 onClick={handleExportJson}
                 disabled={visibleResults.length === 0}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800/80 px-3 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
                 JSON
               </button>
             </div>
           </div>
 
-          {/* High-density hairline table */}
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-lg border border-slate-800 bg-[#0F1624]">
             <table className="w-full min-w-[700px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-600">
+                <tr className="border-b border-slate-800 bg-slate-900/60 text-xs font-medium text-slate-400">
                   <th className="px-4 py-3">URL</th>
                   <th className="px-4 py-3">Registrable Host</th>
-                  <th className="px-4 py-3">Verdict</th>
+                  <th className="px-4 py-3">Classification</th>
                   <th className="px-4 py-3 text-right">Score</th>
-                  <th className="px-4 py-3">Primary Signal</th>
+                  <th className="px-4 py-3">Primary Finding</th>
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-800/80">
                 {visibleResults.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
@@ -353,19 +344,19 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
                       row.signals.find((s) => s.weight > 0)?.title ??
                       'Clean domain structure';
                     return (
-                      <tr key={row.id} className="transition-colors hover:bg-slate-50/70">
+                      <tr key={row.id} className="transition-colors hover:bg-slate-800/40">
                         <td className="max-w-[260px] px-4 py-3">
-                          <code className="block truncate font-mono text-xs text-slate-800" title={row.rawInput}>
+                          <code className="block truncate font-mono text-xs text-slate-200" title={row.rawInput}>
                             {row.rawInput}
                           </code>
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-slate-700 whitespace-nowrap">
+                        <td className="px-4 py-3 font-mono text-xs text-slate-300 whitespace-nowrap">
                           {row.parsed.parseError ? (
                             'Invalid'
                           ) : row.brandMatch?.matchType === 'homograph' || row.parsed.isPunycode ? (
-                            <span className="text-red-700">
+                            <span className="text-red-400">
                               {row.parsed.hostname}
-                              <span className="font-sans text-[11px] text-red-600 ml-1.5">(homograph)</span>
+                              <span className="font-sans text-[11px] text-red-300 ml-1.5">(homograph)</span>
                             </span>
                           ) : (
                             row.parsed.registrableDomain || row.parsed.scheme
@@ -381,10 +372,10 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
                             </span>
                           )}
                         </td>
-                        <td className={`px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums whitespace-nowrap ${row.parsed.parseError ? 'text-slate-400' : style.text}`}>
+                        <td className={`px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums whitespace-nowrap ${row.parsed.parseError ? 'text-slate-600' : style.text}`}>
                           {row.parsed.parseError ? '—' : row.riskScore}
                         </td>
-                        <td className="max-w-[220px] truncate px-4 py-3 text-xs text-slate-600" title={primarySignal}>
+                        <td className="max-w-[220px] truncate px-4 py-3 text-xs text-slate-400" title={primarySignal}>
                           {primarySignal}
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -392,7 +383,7 @@ export function BatchScanView({ onInspectUrl, onSaveBatchToHistory }: BatchScanV
                             <button
                               type="button"
                               onClick={() => onInspectUrl(row.rawInput)}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-900 cursor-pointer"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-blue-400 hover:text-blue-300 cursor-pointer"
                               aria-label={`Inspect ${row.rawInput}`}
                             >
                               Inspect

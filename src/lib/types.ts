@@ -77,6 +77,12 @@ export interface ParsedUrlDetails {
   parseError?: string;
 }
 
+export interface CategoryScoreBreakdown {
+  category: SignalCategory;
+  points: number;
+  count: number;
+}
+
 export interface AnalysisResult {
   id: string;
   rawInput: string;
@@ -88,6 +94,7 @@ export interface AnalysisResult {
   verdictLabel: string;
   summary: string;
   signals: RiskSignal[];
+  categoryScores: CategoryScoreBreakdown[];
   anatomy: AnatomySegment[];
   brandMatch: BrandMatch | null;
   entropy: number;
@@ -103,6 +110,7 @@ export interface HistoryEntry {
   verdict: RiskVerdict;
   verdictLabel: string;
   topSignalTitle: string;
+  topCategories?: SignalCategory[];
   analyzedAt: string;
 }
 

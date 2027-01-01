@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BatchScanView } from './components/BatchScanView';
+import { DashboardView } from './components/DashboardView';
 import { HistoryView } from './components/HistoryView';
 import { InspectorView } from './components/InspectorView';
+import { LearningHubView } from './components/LearningHubView';
 import { PracticeLabView } from './components/PracticeLabView';
-import { MobileNavBar, TopBar, type AppTab } from './components/TopBar';
+import { SidebarLayout, type AppTab } from './components/SidebarLayout';
 import { SAMPLE_URLS, analyzeUrl } from './lib/analyzer';
 import {
   defaultPracticeProgress,
@@ -16,7 +18,7 @@ import {
 import type { AnalysisResult, HistoryEntry, PracticeProgress, PracticeScenario } from './lib/types';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<AppTab>('inspector');
+  const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [inputUrl, setInputUrl] = useState<string>(SAMPLE_URLS[0].url);
   const [result, setResult] = useState<AnalysisResult | null>(() => analyzeUrl(SAMPLE_URLS[0].url));
   const [error, setError] = useState<string>('');
@@ -65,7 +67,7 @@ export default function App() {
     [handleAnalyze]
   );
 
-  const handlePrimaryAction = useCallback(() => {
+  const handleNewScanClick = useCallback(() => {
     setActiveTab('inspector');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     window.setTimeout(() => {
@@ -84,7 +86,6 @@ export default function App() {
   const handleSaveBatchToHistory = useCallback((results: AnalysisResult[]) => {
     setHistory((prev) => {
       let next = prev;
-      // Add in reverse so first item in batch ends up at top
       for (let i = results.length - 1; i >= 0; i--) {
         next = prependHistoryEntry(next, results[i]);
       }
@@ -133,63 +134,69 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <TopBar
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        onPrimaryAction={handlePrimaryAction}
-      />
-      <MobileNavBar activeTab={activeTab} onSelectTab={setActiveTab} />
+    <SidebarLayout
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      onQuickScanClick={handleNewScanClick}
+      historyCount={history.length}
+    >
+      {activeTab === 'dashboard' && (
+        <DashboardView
+          history={history}
+          practiceProgress={practiceProgress}
+          onScanUrl={handleInspectFromElsewhere}
+          onInspectUrl={handleInspectFromElsewhere}
+          onNavigate={setActiveTab}
+        />
+      )}
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        {activeTab === 'inspector' && (
-          <InspectorView
-            inputUrl={inputUrl}
-            onChangeInput={(val) => {
-              setInputUrl(val);
-              if (error) setError('');
-            }}
-            onAnalyze={handleAnalyze}
-            result={result}
-            error={error}
-            onReset={handleReset}
-            inputRef={inputRef}
-          />
-        )}
+      {activeTab === 'inspector' && (
+        <InspectorView
+          inputUrl={inputUrl}
+          onChangeInput={(val) => {
+            setInputUrl(val);
+            if (error) setError('');
+          }}
+          onAnalyze={handleAnalyze}
+          result={result}
+          error={error}
+          onReset={handleReset}
+          inputRef={inputRef}
+        />
+      )}
 
-        {activeTab === 'batch' && (
-          <BatchScanView
-            onInspectUrl={handleInspectFromElsewhere}
-            onSaveBatchToHistory={handleSaveBatchToHistory}
-          />
-        )}
+      {activeTab === 'batch' && (
+        <BatchScanView
+          onInspectUrl={handleInspectFromElsewhere}
+          onSaveBatchToHistory={handleSaveBatchToHistory}
+        />
+      )}
 
-        {activeTab === 'practice' && (
-          <PracticeLabView
-            progress={practiceProgress}
-            onAnswerScenario={handleAnswerScenario}
-            onResetProgress={handleResetPractice}
-            onInspectUrl={handleInspectFromElsewhere}
-          />
-        )}
+      {activeTab === 'history' && (
+        <HistoryView
+          entries={history}
+          onInspectUrl={handleInspectFromElsewhere}
+          onDeleteEntry={handleDeleteHistory}
+          onClearAll={handleClearHistory}
+          onGoToInspector={handleNewScanClick}
+        />
+      )}
 
-        {activeTab === 'history' && (
-          <HistoryView
-            entries={history}
-            onInspectUrl={handleInspectFromElsewhere}
-            onDeleteEntry={handleDeleteHistory}
-            onClearAll={handleClearHistory}
-            onGoToInspector={handlePrimaryAction}
-          />
-        )}
-      </main>
+      {activeTab === 'learn' && (
+        <LearningHubView
+          onInspectUrl={handleInspectFromElsewhere}
+          onGoToPractice={() => setActiveTab('practice')}
+        />
+      )}
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <span>LinkLens · Client-side phishing URL awareness and inspection</span>
-          <span>All checks run locally in your browser. Submitted URLs are never visited.</span>
-        </div>
-      </footer>
-    </div>
+      {activeTab === 'practice' && (
+        <PracticeLabView
+          progress={practiceProgress}
+          onAnswerScenario={handleAnswerScenario}
+          onResetProgress={handleResetPractice}
+          onInspectUrl={handleInspectFromElsewhere}
+        />
+      )}
+    </SidebarLayout>
   );
 }
